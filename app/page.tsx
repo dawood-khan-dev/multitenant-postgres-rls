@@ -7,29 +7,30 @@ import type { Item } from '@prisma/client';
 export default function Home() {
   const [items, setItems] = useState<Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedTenant, setSelectedTenant] = useState('tenant_01');
 
   useEffect(() => {
     async function fetchItems() {
-      const fetchedItems = await getItems();
+      const fetchedItems = await getItems(selectedTenant);
       setItems(fetchedItems);
       setIsLoading(false);
     }
     fetchItems();
-  }, []);
+  }, [selectedTenant]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
-    const item: Omit<Item, 'id'> = {
+    const item: Omit<Item, 'tenantId' | 'id'> = {
       name: formData.get('name') as string,
       quantity: parseInt(formData.get('quantity') as string),
     };
 
-    await addItem(item);
+    await addItem(selectedTenant, item);
     
     // Refresh the items list
-    const updatedItems = await getItems();
+    const updatedItems = await getItems(selectedTenant);
     setItems(updatedItems);
     
     // Reset form with null check
@@ -51,6 +52,20 @@ export default function Home() {
       <div className="max-w-4xl mx-auto px-4">
         <h1 className="text-3xl font-semibold text-black dark:text-zinc-50 mb-8">Item Manager</h1>
         
+        {/* Tenant Selection */}
+        <div className="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 mb-8">
+          <h2 className="text-xl font-medium text-black dark:text-zinc-50 mb-4">Select Tenant</h2>
+          <select
+            value={selectedTenant}
+            onChange={(e) => setSelectedTenant(e.target.value)}
+            className="w-full md:w-auto px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-800 text-black dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-500"
+          >
+            <option value="tenant_01">Tenant 01</option>
+            <option value="tenant_02">Tenant 02</option>
+            <option value="tenant_03">Tenant 03</option>
+          </select>
+        </div>
+
         {/* Form Section */}
         <div className="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 mb-8">
           <h2 className="text-xl font-medium text-black dark:text-zinc-50 mb-4">Add New Item</h2>

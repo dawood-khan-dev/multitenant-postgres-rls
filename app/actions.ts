@@ -1,25 +1,29 @@
 'use server';
 
-import { PrismaClient, type Item } from '@prisma/client';
+import { type Item } from '@prisma/client';
+import { db } from './lib/tenantDb';
 import { revalidatePath } from 'next/cache';
 
-const prisma = new PrismaClient();
-
-export async function addItem(item: Omit<Item, 'id'>) {
-  await prisma.item.create({
-    data: {
-      name: item.name,
-      quantity: item.quantity,
-    },
+export async function addItem(tenantId: string, item: Omit<Item, 'tenantId' | 'id'>) {
+  console.log('Adding item for tenant:', tenantId);
+  await db.tenant(tenantId).run(async (tx) => {
+    return tx.item.create({
+      data: {
+        ...item,
+        tenantId: tenantId,
+      },
+    });
   });
-  
   revalidatePath('/');
 }
 
-export async function getItems(): Promise<Item[]> {
-  return await prisma.item.findMany({
-    orderBy: {
-      name: 'asc',
-    },
+export async function getItems(tenantId: string): Promise<Item[]> {
+  console.log('Fetching items for tenant:', tenantId);
+  return await db.tenant(tenantId).run(async (tx) => {
+    return tx.item.findMany({
+      orderBy: {
+        name: 'asc',
+      },
+    });
   });
 }
