@@ -17,8 +17,8 @@ async function withTenantContext<T>(
     // set tenant for this transaction only
     await tx.$executeRawUnsafe(`SET LOCAL app.tenant_id = '${tenantId}'`); 
     // check 'app.tenant_id' is set correctly
-    const val = await tx.$queryRawUnsafe(`SELECT current_setting('app.tenant_id', true) AS tenant`);
-    console.log("current tenant context: " + JSON.stringify(val, null, 2));
+    // const val = await tx.$queryRawUnsafe(`SELECT current_setting('app.tenant_id', true) AS tenant`);
+    // console.log("current tenant context: " + JSON.stringify(val, null, 2));
     // now run user handler using tx (transaction-scoped client)
     return handler(tx);
   }, { maxWait: 10000 }); // optional timeout / options

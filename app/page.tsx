@@ -1,6 +1,6 @@
 'use client';
 
-import { addItem, getItems } from './actions';
+import { addItem, getItems, updateItem, deleteItem } from './actions';
 import { useState, useEffect } from 'react';
 import type { Item } from '@prisma/client';
 
@@ -8,6 +8,11 @@ export default function Home() {
   const [items, setItems] = useState<Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTenant, setSelectedTenant] = useState('tenant_01');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editData, setEditData] = useState<{ name: string; quantity: number }>({
+    name: '',
+    quantity: 0,
+  });
 
   useEffect(() => {
     async function fetchItems() {
@@ -21,21 +26,46 @@ export default function Home() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    
+
     const item: Omit<Item, 'tenantId' | 'id'> = {
       name: formData.get('name') as string,
       quantity: parseInt(formData.get('quantity') as string),
     };
 
     await addItem(selectedTenant, item);
-    
+
     // Refresh the items list
     const updatedItems = await getItems(selectedTenant);
     setItems(updatedItems);
-    
+
     // Reset form with null check
     if (e.currentTarget) {
       e.currentTarget.reset();
+    }
+  };
+
+  const handleEdit = (item: Item) => {
+    setEditingId(item.id);
+    setEditData({ name: item.name, quantity: item.quantity });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setEditData({ name: '', quantity: 0 });
+  };
+
+  const handleSaveEdit = async (itemId: string) => {
+    await updateItem(selectedTenant, itemId, editData);
+    setEditingId(null);
+    const updatedItems = await getItems(selectedTenant);
+    setItems(updatedItems);
+  };
+
+  const handleDelete = async (itemId: string) => {
+    if (confirm('Are you sure you want to delete this item?')) {
+      await deleteItem(selectedTenant, itemId);
+      const updatedItems = await getItems(selectedTenant);
+      setItems(updatedItems);
     }
   };
 
@@ -51,7 +81,7 @@ export default function Home() {
     <div className="min-h-screen bg-zinc-50 py-8 dark:bg-black">
       <div className="max-w-4xl mx-auto px-4">
         <h1 className="text-3xl font-semibold text-black dark:text-zinc-50 mb-8">Item Manager</h1>
-        
+
         {/* Tenant Selection */}
         <div className="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 mb-8">
           <h2 className="text-xl font-medium text-black dark:text-zinc-50 mb-4">Select Tenant</h2>
@@ -71,7 +101,10 @@ export default function Home() {
           <h2 className="text-xl font-medium text-black dark:text-zinc-50 mb-4">Add New Item</h2>
           <form onSubmit={handleSubmit} className="flex gap-4">
             <div className="flex-1">
-              <label htmlFor="name" className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
+              >
                 Name
               </label>
               <input
@@ -84,7 +117,10 @@ export default function Home() {
               />
             </div>
             <div className="flex-1">
-              <label htmlFor="quantity" className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              <label
+                htmlFor="quantity"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
+              >
                 Quantity
               </label>
               <input
@@ -126,12 +162,15 @@ export default function Home() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                     Quantity
                   </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-zinc-900 divide-y divide-zinc-200 dark:divide-zinc-800">
                 {items.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-6 py-4 text-center text-zinc-500 dark:text-zinc-400">
+                    <td colSpan={4} className="px-6 py-4 text-center text-zinc-500 dark:text-zinc-400">
                       No items found. Add your first item above.
                     </td>
                   </tr>
@@ -142,10 +181,64 @@ export default function Home() {
                         {item.id}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-black dark:text-zinc-50">
-                        {item.name}
+                        {editingId === item.id ? (
+                          <input
+                            type="text"
+                            value={editData.name}
+                            onChange={(e) => setEditData({ ...editData, name: e.target.value })}
+                            className="w-full px-2 py-1 border border-zinc-300 dark:border-zinc-700 rounded bg-white dark:bg-zinc-800 text-black dark:text-zinc-50"
+                          />
+                        ) : (
+                          item.name
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-black dark:text-zinc-50">
-                        {item.quantity}
+                        {editingId === item.id ? (
+                          <input
+                            type="number"
+                            value={editData.quantity}
+                            onChange={(e) =>
+                              setEditData({ ...editData, quantity: parseInt(e.target.value) })
+                            }
+                            className="w-full px-2 py-1 border border-zinc-300 dark:border-zinc-700 rounded bg-white dark:bg-zinc-800 text-black dark:text-zinc-50"
+                            min="0"
+                          />
+                        ) : (
+                          item.quantity
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-black dark:text-zinc-50">
+                        {editingId === item.id ? (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleSaveEdit(item.id)}
+                              className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs"
+                            >
+                              Save
+                            </button>
+                            <button
+                              onClick={handleCancelEdit}
+                              className="px-3 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleEdit(item)}
+                              className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-xs"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDelete(item.id)}
+                              className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-xs"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))
