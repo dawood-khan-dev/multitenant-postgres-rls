@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Item Manager",
-  description: "Manage your items with name and quantity",
+  title: "Multi-Tenant PostgreSQL RLS Demo",
+  description: "Demonstration of multi-tenancy using PostgreSQL Row Level Security with Next.js and Prisma",
 };
 
 export default function RootLayout({

@@ -1,7 +1,19 @@
 {
-  "name": "multitenant-pg-schema",
+  "name": "multitenant-postgres-rls",
   "version": "0.1.0",
+  "description": "Multi-tenant Next.js application using PostgreSQL Row Level Security (RLS) with Prisma ORM",
   "private": true,
+  "keywords": [
+    "postgresql",
+    "row-level-security",
+    "multi-tenancy",
+    "nextjs",
+    "prisma",
+    "typescript",
+    "rls"
+  ],
+  "author": "Dawood Khan",
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "npx prisma generate && next build",

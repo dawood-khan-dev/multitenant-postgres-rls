@@ -1,13 +1,13 @@
 'use server';
 
 import { type Item } from '@prisma/client';
-import { db } from './lib/tenantDb';
+import { multiTenantDb } from './lib/multi-tenant-db';
 import { revalidatePath } from 'next/cache';
 
 export async function addItem(tenantId: string, item: Omit<Item, 'tenantId' | 'id'>) {
   console.log('Adding item for tenant:', tenantId);
-  await db.tenant(tenantId).run(async (tx) => {
-    return tx.item.create({
+  await multiTenantDb.forTenant(tenantId).run(async (prisma) => {
+    return prisma.item.create({
       data: {
         ...item,
         tenantId: tenantId,
@@ -19,8 +19,8 @@ export async function addItem(tenantId: string, item: Omit<Item, 'tenantId' | 'i
 
 export async function getItems(tenantId: string): Promise<Item[]> {
   console.log('Fetching items for tenant:', tenantId);
-  return await db.tenant(tenantId).run(async (tx) => {
-    return tx.item.findMany({
+  return await multiTenantDb.forTenant(tenantId).run(async (prisma) => {
+    return prisma.item.findMany({
       orderBy: {
         name: 'asc',
       },
@@ -30,8 +30,8 @@ export async function getItems(tenantId: string): Promise<Item[]> {
 
 export async function updateItem(tenantId: string, itemId: string, item: Omit<Item, 'tenantId' | 'id'>) {
   console.log('Updating item for tenant:', tenantId, 'item ID:', itemId);
-  await db.tenant(tenantId).run(async (tx) => {
-    return tx.item.update({
+  await multiTenantDb.forTenant(tenantId).run(async (prisma) => {
+    return prisma.item.update({
       where: { id: itemId },
       data: {
         ...item,
@@ -44,8 +44,8 @@ export async function updateItem(tenantId: string, itemId: string, item: Omit<It
 
 export async function deleteItem(tenantId: string, itemId: string) {
   console.log('Deleting item for tenant:', tenantId, 'item ID:', itemId);
-  await db.tenant(tenantId).run(async (tx) => {
-    return tx.item.delete({
+  await multiTenantDb.forTenant(tenantId).run(async (prisma) => {
+    return prisma.item.delete({
       where: { id: itemId },
     });
   });
