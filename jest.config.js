@@ -10,6 +10,9 @@ const customJestConfig = {
   testMatch: [
     '<rootDir>/__tests__/**/*.test.{js,ts,tsx}'
   ],
+  testPathIgnorePatterns: [
+    '<rootDir>/__tests__/e2e/'
+  ],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/app/$1',
     '^@/__tests__/(.*)$': '<rootDir>/__tests__/$1'
